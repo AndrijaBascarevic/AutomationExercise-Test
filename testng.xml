@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 <suite name="Automation Exercise - Seminarski rad" verbose="1">
-    <!-- Redosled je bitan: prva klasa upisuje zaglavlje izvestaja -->
+    <!-- Redosled je bitan: prva klasa upisuje zaglavlje izvestaja i pravi nalog
+         koji koriste DodatniTestovi (postojeci email, odjava) -->
     <test name="Svi testovi" preserve-order="true">
         <classes>
             <class name="tests.ObaveznaTestovi"/>
             <class name="tests.KorpaTestovi"/>
             <class name="tests.SajtTestovi"/>
+            <class name="tests.DodatniTestovi"/>
         </classes>
     </test>
 </suite>
