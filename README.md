@@ -13,16 +13,17 @@ Java 11+ (testirano sa JDK 17), Selenium 4.27, TestNG 7.10, Maven.
 ## Struktura
 
 ```
+testng.xml                      (pokrece sve testove odjednom)
 src/test/java/
   utils/  TestLogger, TestExecutor, TestData
-  tests/  BaseTest, ObaveznaTestovi
+  tests/  BaseTest, ObaveznaTestovi, KorpaTestovi, SajtTestovi
 ```
 
 ## Pokretanje
 
 1. Instalirati JDK 17 i Google Chrome.
 2. Otvoriti projekat u IntelliJ IDEA (Maven projekat).
-3. Pokrenuti klasu `tests.ObaveznaTestovi` (Run).
+3. Desni klik na `testng.xml` -> Run (pokrece sve testove) ili pokrenuti pojedinacnu klasu.
 4. Izvestaj se upisuje u `test-report.txt` u korenu projekta.
 
 ## Testovi
@@ -31,9 +32,9 @@ Obavezni:
 - [x] Registracija korisnika
 - [x] Prijava korisnika
 - [x] Provera podataka na profilu (Checkout / Delivery Address)
-- [ ] Dodavanje 3 proizvoda iz razlicitih kategorija u korpu
-- [ ] Provera ukupne cene u korpi
-- [ ] Performanse otvaranja 5 stranica (prosek)
-- [ ] Podaci o kompaniji u test-report.txt
+- [x] Dodavanje 3 proizvoda iz razlicitih kategorija u korpu
+- [x] Provera ukupne cene u korpi
+- [x] Performanse otvaranja 6 stranica (prosek)
+- [x] Podaci o kompaniji u test-report.txt
 
 Dodatni testovi: u izradi.
