@@ -15,95 +15,103 @@ import utils.TestLogger;
 /**
  * Obavezni testovi (deo 1): registracija, prijava, provera podataka profila.
  * Testovi se izvrsavaju redom, jer svaki zavisi od prethodnog.
+ *
+ * Napomena: Automation Exercise nema stranicu "My account", pa se podaci iz
+ * registracije proveravaju na stranici Checkout (Delivery Address) i u zaglavlju
+ * ("Logged in as ...").
  */
 public class ObaveznaTestovi extends BaseTest {
 
     @BeforeClass
     public void startReport() {
-        TestLogger.section("IZVESTAJ O TESTIRANJU - nopCommerce (" + BASE_URL + ")");
-    }
-
-    private void type(By locator, String text) {
-        WebElement el = wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
-        el.clear();
-        el.sendKeys(text);
-    }
-
-    private void logoutIfLoggedIn() {
-        if (!driver.findElements(By.cssSelector("a.ico-logout")).isEmpty()) {
-            driver.findElement(By.cssSelector("a.ico-logout")).click();
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a.ico-login")));
-        }
+        TestLogger.section("IZVESTAJ O TESTIRANJU - Automation Exercise (" + BASE_URL + ")");
     }
 
     @Test(priority = 1)
     public void registracijaKorisnika() {
         TestExecutor.run("Registracija korisnika",
-                "Popunjava formu za registraciju i proverava poruku o uspesnoj registraciji.",
+                "Popunjava formu za registraciju (Signup) i proverava poruku ACCOUNT CREATED.",
                 () -> {
-                    driver.get(BASE_URL + "/register?returnUrl=%2F");
-                    wait.until(ExpectedConditions.elementToBeClickable(By.id("gender-male"))).click();
-                    type(By.id("FirstName"), TestData.FIRST_NAME);
-                    type(By.id("LastName"), TestData.LAST_NAME);
-                    new Select(driver.findElement(By.name("DateOfBirthDay"))).selectByVisibleText(TestData.BIRTH_DAY);
-                    new Select(driver.findElement(By.name("DateOfBirthMonth"))).selectByVisibleText(TestData.BIRTH_MONTH);
-                    new Select(driver.findElement(By.name("DateOfBirthYear"))).selectByVisibleText(TestData.BIRTH_YEAR);
-                    type(By.id("Email"), TestData.EMAIL);
-                    type(By.id("Company"), TestData.COMPANY);
-                    type(By.id("Password"), TestData.PASSWORD);
-                    type(By.id("ConfirmPassword"), TestData.PASSWORD);
-                    driver.findElement(By.id("register-button")).click();
+                    open("/login");
+                    type(By.cssSelector("input[data-qa='signup-name']"), TestData.NAME);
+                    type(By.cssSelector("input[data-qa='signup-email']"), TestData.EMAIL);
+                    jsClick(By.cssSelector("button[data-qa='signup-button']"));
 
-                    WebElement result = wait.until(
-                            ExpectedConditions.visibilityOfElementLocated(By.cssSelector("div.result")));
-                    Assert.assertTrue(result.getText().contains("Your registration completed"),
-                            "Poruka o registraciji nije prikazana, prikazano: " + result.getText());
+                    // druga strana forme: detalji naloga i adresa
+                    wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("password")));
+                    dismissOverlays();
+                    jsClick(By.id("id_gender1"));
+                    type(By.id("password"), TestData.PASSWORD);
+                    new Select(driver.findElement(By.id("days"))).selectByVisibleText(TestData.BIRTH_DAY);
+                    new Select(driver.findElement(By.id("months"))).selectByVisibleText(TestData.BIRTH_MONTH);
+                    new Select(driver.findElement(By.id("years"))).selectByVisibleText(TestData.BIRTH_YEAR);
+                    type(By.id("first_name"), TestData.FIRST_NAME);
+                    type(By.id("last_name"), TestData.LAST_NAME);
+                    type(By.id("company"), TestData.COMPANY);
+                    type(By.id("address1"), TestData.ADDRESS1);
+                    type(By.id("address2"), TestData.ADDRESS2);
+                    new Select(driver.findElement(By.id("country"))).selectByVisibleText(TestData.COUNTRY);
+                    type(By.id("state"), TestData.STATE);
+                    type(By.id("city"), TestData.CITY);
+                    type(By.id("zipcode"), TestData.ZIPCODE);
+                    type(By.id("mobile_number"), TestData.MOBILE);
+                    jsClick(By.cssSelector("button[data-qa='create-account']"));
+
+                    WebElement created = wait.until(ExpectedConditions
+                            .visibilityOfElementLocated(By.cssSelector("h2[data-qa='account-created']")));
+                    Assert.assertTrue(created.getText().toUpperCase().contains("ACCOUNT CREATED"),
+                            "Poruka o kreiranju naloga nije prikazana, prikazano: " + created.getText());
+                    jsClick(By.cssSelector("a[data-qa='continue-button']"));
                 });
     }
 
     @Test(priority = 2, dependsOnMethods = "registracijaKorisnika")
     public void prijavaKorisnika() {
         TestExecutor.run("Prijava korisnika",
-                "Odjavljuje se, zatim se prijavljuje sa registrovanim podacima; test prolazi ako se pojavi link Log out.",
+                "Odjavljuje se, zatim se prijavljuje sa registrovanim podacima; test prolazi ako pise 'Logged in as <ime>'.",
                 () -> {
+                    open("/login");
                     logoutIfLoggedIn();
-                    driver.get(BASE_URL + "/login?returnUrl=%2F");
-                    type(By.id("Email"), TestData.EMAIL);
-                    type(By.id("Password"), TestData.PASSWORD);
-                    driver.findElement(By.cssSelector("button.login-button")).click();
+                    open("/login");
+                    type(By.cssSelector("input[data-qa='login-email']"), TestData.EMAIL);
+                    type(By.cssSelector("input[data-qa='login-password']"), TestData.PASSWORD);
+                    jsClick(By.cssSelector("button[data-qa='login-button']"));
 
-                    WebElement logout = wait.until(
-                            ExpectedConditions.visibilityOfElementLocated(By.cssSelector("a.ico-logout")));
-                    Assert.assertTrue(logout.isDisplayed(), "Korisnik nije prijavljen.");
+                    WebElement loggedIn = wait.until(ExpectedConditions
+                            .visibilityOfElementLocated(By.xpath("//a[contains(.,'Logged in as')]")));
+                    Assert.assertTrue(loggedIn.getText().contains(TestData.NAME),
+                            "Prijavljen pogresan korisnik, prikazano: " + loggedIn.getText());
                 });
     }
 
     @Test(priority = 3, dependsOnMethods = "prijavaKorisnika")
     public void podaciNaProfilu() {
         TestExecutor.run("Provera podataka na profilu",
-                "Otvara My account > Customer info i poredi podatke sa onima unetim pri registraciji.",
+                "Odlazi na Checkout i poredi Delivery Address sa podacima unetim pri registraciji.",
                 () -> {
-                    driver.get(BASE_URL + "/customer/info");
-                    wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("FirstName")));
+                    clearCart();
+                    addProductToCart(1);
+                    open("/view_cart");
+                    jsClick(By.cssSelector("a.check_out"));
 
-                    Assert.assertTrue(driver.findElement(By.id("gender-male")).isSelected(), "Pol se razlikuje.");
-                    Assert.assertEquals(driver.findElement(By.id("FirstName")).getAttribute("value"),
-                            TestData.FIRST_NAME, "Ime se razlikuje.");
-                    Assert.assertEquals(driver.findElement(By.id("LastName")).getAttribute("value"),
-                            TestData.LAST_NAME, "Prezime se razlikuje.");
-                    Assert.assertEquals(
-                            new Select(driver.findElement(By.name("DateOfBirthDay"))).getFirstSelectedOption().getText(),
-                            TestData.BIRTH_DAY, "Dan rodjenja se razlikuje.");
-                    Assert.assertEquals(
-                            new Select(driver.findElement(By.name("DateOfBirthMonth"))).getFirstSelectedOption().getText(),
-                            TestData.BIRTH_MONTH, "Mesec rodjenja se razlikuje.");
-                    Assert.assertEquals(
-                            new Select(driver.findElement(By.name("DateOfBirthYear"))).getFirstSelectedOption().getText(),
-                            TestData.BIRTH_YEAR, "Godina rodjenja se razlikuje.");
-                    Assert.assertEquals(driver.findElement(By.id("Email")).getAttribute("value"),
-                            TestData.EMAIL, "Email se razlikuje.");
-                    Assert.assertEquals(driver.findElement(By.id("Company")).getAttribute("value"),
-                            TestData.COMPANY, "Kompanija se razlikuje.");
+                    WebElement address = wait.until(
+                            ExpectedConditions.visibilityOfElementLocated(By.id("address_delivery")));
+                    String text = address.getText();
+
+                    String[] ocekivano = {
+                            TestData.TITLE + " " + TestData.FIRST_NAME + " " + TestData.LAST_NAME,
+                            TestData.COMPANY, TestData.ADDRESS1, TestData.ADDRESS2,
+                            TestData.CITY, TestData.STATE, TestData.ZIPCODE,
+                            TestData.COUNTRY, TestData.MOBILE
+                    };
+                    for (String vrednost : ocekivano) {
+                        Assert.assertTrue(text.contains(vrednost),
+                                "Na profilu nema vrednosti '" + vrednost + "'. Prikazano: " + text);
+                    }
+
+                    String header = driver.findElement(By.xpath("//a[contains(.,'Logged in as')]")).getText();
+                    Assert.assertTrue(header.contains(TestData.NAME),
+                            "Ime u zaglavlju se razlikuje: " + header);
                 });
     }
 }
