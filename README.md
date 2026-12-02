@@ -16,7 +16,7 @@ Java 11+ (testirano sa JDK 17), Selenium 4.27, TestNG 7.10, Maven.
 testng.xml                      (pokrece sve testove odjednom)
 src/test/java/
   utils/  TestLogger, TestExecutor, TestData
-  tests/  BaseTest, ObaveznaTestovi, KorpaTestovi, SajtTestovi
+  tests/  BaseTest, ObaveznaTestovi, KorpaTestovi, SajtTestovi, DodatniTestovi
 ```
 
 ## Pokretanje
@@ -37,4 +37,15 @@ Obavezni:
 - [x] Performanse otvaranja 6 stranica (prosek)
 - [x] Podaci o kompaniji u test-report.txt
 
-Dodatni testovi: u izradi.
+Dodatni (`DodatniTestovi`):
+- [x] Negativna prijava (pogresni podaci)
+- [x] Pretraga proizvoda
+- [x] Filtriranje po kategoriji
+- [x] Filtriranje po brendu
+- [x] Detalji proizvoda
+- [x] Promena kolicine proizvoda u korpi
+- [x] Uklanjanje proizvoda iz korpe
+- [x] Contact Us forma
+- [x] Subscription u footer-u
+- [x] Registracija sa vec postojecim emailom
+- [x] Odjava korisnika
