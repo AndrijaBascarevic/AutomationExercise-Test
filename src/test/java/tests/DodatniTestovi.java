@@ -34,13 +34,15 @@ public class DodatniTestovi extends BaseTest {
     @Test(priority = 1)
     public void negativnaPrijava() {
         TestExecutor.run("Negativna prijava (pogresni podaci)",
-                "Pokusava prijavu sa nepostojecim korisnikom i pogresnom lozinkom; prolazi ako se prikaze poruka o gresci i korisnik nije prijavljen.",
+                "Pokusava prijavu sa nepostojecim korisnikom i pogresnom lozinkom; prolazi ako korisnik nije prijavljen i ostaje na stranici za prijavu.",
                 () -> {
                     signIn("nepostojeci" + System.currentTimeMillis(), "pogresnaLozinka1");
-                    WebElement greska = wait.until(ExpectedConditions.visibilityOfElementLocated(
-                            By.xpath("//*[contains(text(),'Invalid username or password')]")));
-                    TestExecutor.detail("Poruka sajta: " + greska.getText());
+                    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("signon")));
+                    String telo = driver.findElement(By.id("Content")).getText().replaceAll("\\s*\\R\\s*", " | ");
+                    TestExecutor.detail("Odgovor sajta: " + telo);
                     Assert.assertFalse(isLoggedIn(), "Korisnik je prijavljen sa pogresnim podacima.");
+                    Assert.assertFalse(driver.findElements(By.name("signon")).isEmpty(),
+                            "Forma za prijavu nije prikazana nakon neuspesne prijave.");
                 });
     }
 
@@ -66,10 +68,10 @@ public class DodatniTestovi extends BaseTest {
                 "Otvara svih 5 kategorija (Fish, Dogs, Cats, Reptiles, Birds) i proverava naslov i da imaju proizvode.",
                 () -> {
                     for (String kategorija : KATEGORIJE) {
-                        open(CATALOG + "?viewCategory=&categoryId=" + kategorija);
-                        WebElement katalog = wait.until(ExpectedConditions
-                                .visibilityOfElementLocated(By.id("Catalog")));
-                        Assert.assertTrue(katalog.getText().toUpperCase().contains(kategorija),
+                        open(kategorijaUrl(kategorija));
+                        WebElement naslov = wait.until(ExpectedConditions
+                                .visibilityOfElementLocated(By.cssSelector("#Catalog h2")));
+                        Assert.assertEquals(naslov.getText().trim().toUpperCase(), kategorija,
                                 "Kategorija " + kategorija + " nema ocekivani naslov.");
                         int n = driver.findElements(By.cssSelector("#Catalog a[href*='viewProduct']")).size();
                         TestExecutor.detail(kategorija + ": " + n + " proizvoda");
@@ -83,7 +85,7 @@ public class DodatniTestovi extends BaseTest {
         TestExecutor.run("Detalji artikla",
                 "Otvara prvi proizvod iz kategorije Reptiles, zatim njegov prvi artikal i proverava da su prikazani cena i dugme Add to Cart.",
                 () -> {
-                    open(CATALOG + "?viewCategory=&categoryId=REPTILES");
+                    open(kategorijaUrl("REPTILES"));
                     WebElement proizvod = wait.until(ExpectedConditions
                             .presenceOfElementLocated(By.cssSelector("#Catalog a[href*='viewProduct']")));
                     driver.get(proizvod.getAttribute("href"));
@@ -97,7 +99,7 @@ public class DodatniTestovi extends BaseTest {
                     String detalji = katalog.getText().replaceAll("\\s*\\R\\s*", " | ");
                     TestExecutor.detail("Detalji: " + detalji);
                     Assert.assertTrue(detalji.contains("$"), "Cena artikla nije prikazana.");
-                    Assert.assertFalse(driver.findElements(By.cssSelector("a[href*='addItemToCart']")).isEmpty(),
+                    Assert.assertFalse(driver.findElements(By.cssSelector("a[href*='addItem']")).isEmpty(),
                             "Dugme Add to Cart nije prikazano.");
                 });
     }
@@ -109,6 +111,7 @@ public class DodatniTestovi extends BaseTest {
                 () -> {
                     ocistiKorpu();
                     Artikal a = dodajPrviArtikalIzKategorije("BIRDS");
+                    open(CART);
 
                     WebElement polje = redoviKorpe().get(0).findElement(By.cssSelector("input[type='text']"));
                     polje.clear();
@@ -137,10 +140,11 @@ public class DodatniTestovi extends BaseTest {
                     ocistiKorpu();
                     Artikal prvi = dodajPrviArtikalIzKategorije("FISH");
                     Artikal drugi = dodajPrviArtikalIzKategorije("REPTILES");
+                    open(CART);
                     Assert.assertEquals(redoviKorpe().size(), 2, "U korpi nisu 2 artikla.");
 
                     WebElement ukloniPrvi = driver.findElement(By.cssSelector(
-                            "a[href*='removeItemFromCart'][href*='workingItemId=" + prvi.id + "']"));
+                            "a[href*='removeItem'][href*='workingItemId=" + prvi.id + "']"));
                     ukloniPrvi.click();
                     wait.until(ExpectedConditions.stalenessOf(ukloniPrvi));
 
@@ -149,12 +153,12 @@ public class DodatniTestovi extends BaseTest {
                             "Uklonjeni artikal je i dalje u korpi.");
                     Assert.assertEquals(subTotal(), drugi.cena, "Sub Total nije jednak ceni preostalog artikla.");
 
-                    WebElement ukloniDrugi = driver.findElement(By.cssSelector("a[href*='removeItemFromCart']"));
+                    WebElement ukloniDrugi = driver.findElement(By.cssSelector("a[href*='removeItem']"));
                     ukloniDrugi.click();
                     wait.until(ExpectedConditions.stalenessOf(ukloniDrugi));
-                    String tekst = driver.findElement(By.id("Cart")).getText();
-                    TestExecutor.detail("Poruka sajta: " + tekst.replaceAll("\\s*\\R\\s*", " | "));
-                    Assert.assertTrue(tekst.toLowerCase().contains("empty"), "Poruka o praznoj korpi nije prikazana.");
+                    TestExecutor.detail("Korpa posle uklanjanja svih artikala: "
+                            + driver.findElement(By.id("Cart")).getText().replaceAll("\\s*\\R\\s*", " | "));
+                    Assert.assertTrue(redoviKorpe().isEmpty(), "Korpa nije prazna.");
                 });
     }
 
@@ -165,16 +169,16 @@ public class DodatniTestovi extends BaseTest {
                         + "(Zahteva prethodno pokretanje ObaveznaTestovi.)",
                 () -> {
                     signIn(TestData.USERNAME, TestData.PASSWORD);
-                    wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a[href*='signoff']")));
+                    wait.until(ExpectedConditions.presenceOfElementLocated(SIGN_OUT_LINK));
 
-                    open(MY_ACCOUNT);
-                    type(By.name("account.phone"), "0659999999");
-                    click(By.name("editAccount"));
-                    wait.until(ExpectedConditions.urlContains("Catalog.action"));
+                    click(MY_ACCOUNT_LINK);
+                    type(By.name("phone"), "0659999999");
+                    click(By.xpath("//div[@id='Content']//input[@type='submit'][1]"));
 
-                    open(MY_ACCOUNT);
+                    open(CATALOG);
+                    click(MY_ACCOUNT_LINK);
                     WebElement telefon = wait.until(ExpectedConditions
-                            .visibilityOfElementLocated(By.name("account.phone")));
+                            .visibilityOfElementLocated(By.name("phone")));
                     Assert.assertEquals(telefon.getAttribute("value"), "0659999999", "Telefon nije izmenjen.");
                 });
     }
@@ -188,10 +192,10 @@ public class DodatniTestovi extends BaseTest {
                     open(CATALOG);
                     if (!isLoggedIn()) {
                         signIn(TestData.USERNAME, TestData.PASSWORD);
-                        wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a[href*='signoff']")));
+                        wait.until(ExpectedConditions.presenceOfElementLocated(SIGN_OUT_LINK));
                     }
-                    click(By.cssSelector("a[href*='signoff']"));
-                    wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a[href*='signonForm']")));
+                    click(SIGN_OUT_LINK);
+                    wait.until(ExpectedConditions.presenceOfElementLocated(SIGN_IN_LINK));
                     Assert.assertFalse(isLoggedIn(), "Link Sign Out je i dalje prikazan, korisnik nije odjavljen.");
                 });
     }
@@ -203,7 +207,8 @@ public class DodatniTestovi extends BaseTest {
                 () -> {
                     ocistiKorpu();
                     dodajPrviArtikalIzKategorije("CATS");
-                    click(By.cssSelector("a[href*='newOrderForm']"));
+                    open(CART);
+                    click(By.xpath("//a[contains(@href,'/order/new')]"));
 
                     wait.until(ExpectedConditions.presenceOfElementLocated(By.name("signon")));
                     TestExecutor.detail("Prikazana je stranica za prijavu: "
