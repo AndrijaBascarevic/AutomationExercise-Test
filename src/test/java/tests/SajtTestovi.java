@@ -41,8 +41,8 @@ public class SajtTestovi extends BaseTest {
                     String[][] stranice = {
                             {"/", "Pocetna"},
                             {CATALOG, "Katalog"},
-                            {CATALOG + "?viewCategory=&categoryId=FISH", "Kategorija Fish"},
-                            {CATALOG + "?viewCategory=&categoryId=DOGS", "Kategorija Dogs"},
+                            {kategorijaUrl("FISH"), "Kategorija Fish"},
+                            {kategorijaUrl("DOGS"), "Kategorija Dogs"},
                             {CART, "Korpa"},
                             {SIGN_IN, "Sign In"}
                     };
@@ -53,8 +53,9 @@ public class SajtTestovi extends BaseTest {
                         driver.get(BASE_URL + stranica[0]);
                         long ms = (System.nanoTime() - start) / 1_000_000;
 
-                        Assert.assertFalse(driver.getTitle().trim().isEmpty(),
-                                "Stranica " + stranica[0] + " se nije ucitala.");
+                        String naslov = driver.getTitle().trim();
+                        Assert.assertFalse(naslov.isEmpty() || naslov.contains("404"),
+                                "Stranica " + stranica[0] + " se nije ucitala (naslov: " + naslov + ").");
                         TestExecutor.detail(String.format("%-16s: %d ms", stranica[1], ms));
                         zbir += ms;
                     }
@@ -73,13 +74,13 @@ public class SajtTestovi extends BaseTest {
                 () -> {
                     open("/");
                     String naslov = driver.getTitle().trim();
-                    String pocetna = tekst(By.id("Content"));
+                    String pocetna = tekst(By.tagName("body"));
 
                     open(CATALOG);
                     String meni = lista(By.cssSelector("#MenuContent a"));
-                    String banner = tekst(By.id("Banner"));
+                    String poruka = tekst(By.id("CTA"));
                     String footer = tekst(By.id("Footer"));
-                    String poweredBy = atribut(By.cssSelector("#PoweredBy a"), "href");
+                    String hosting = atribut(By.cssSelector("#PoweredBy a"), "href");
                     List<String> kategorije = idKategorija();
 
                     TestExecutor.detail("PODACI O KOMPANIJI");
@@ -87,14 +88,15 @@ public class SajtTestovi extends BaseTest {
                     TestExecutor.detail("Web adresa             : " + BASE_URL);
                     TestExecutor.detail("Pocetna stranica       : " + pocetna);
                     TestExecutor.detail("Meni                   : " + meni);
-                    TestExecutor.detail("Baner                  : " + banner);
+                    TestExecutor.detail("Promotivna poruka      : " + poruka);
                     TestExecutor.detail("Footer                 : " + footer);
-                    TestExecutor.detail("Powered by (link)      : " + poweredBy);
-                    TestExecutor.detail("Kategorije             : " + (kategorije.isEmpty() ? NEMA : String.join(", ", kategorije)));
+                    TestExecutor.detail("Hosting (link)         : " + hosting);
+                    TestExecutor.detail("Kategorije             : "
+                            + (kategorije.isEmpty() ? NEMA : String.join(", ", kategorije)));
 
                     int ukupnoProizvoda = 0;
                     for (String kategorija : kategorije) {
-                        open(CATALOG + "?viewCategory=&categoryId=" + kategorija);
+                        open(kategorijaUrl(kategorija));
                         List<String> proizvodi = new ArrayList<>();
                         for (WebElement red : driver.findElements(
                                 By.xpath("//div[@id='Catalog']//tr[.//a[contains(@href,'viewProduct')]]"))) {
