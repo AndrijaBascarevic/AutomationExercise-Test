@@ -1,30 +1,27 @@
 package utils;
 
 /**
- * Podaci koriscenji pri registraciji. Email je jedinstven pri svakom pokretanju
- * (Automation Exercise ne dozvoljava dva naloga sa istim emailom).
+ * Podaci koriscenji pri registraciji. Korisnicko ime je jedinstveno pri svakom
+ * pokretanju (JPetStore ne dozvoljava dva naloga sa istim User ID-jem).
  */
 public class TestData {
 
-    public static final String TITLE = "Mr.";
+    public static final String USERNAME = "andrija" + (System.currentTimeMillis() % 100000000L);
+    public static final String PASSWORD = "Test1234";
+
     public static final String FIRST_NAME = "Andrija";
     public static final String LAST_NAME = "Bascarevic";
-    public static final String NAME = FIRST_NAME + " " + LAST_NAME;
-    public static final String EMAIL = "andrija.test." + System.currentTimeMillis() + "@example.com";
-    public static final String PASSWORD = "Test1234!";
-
-    public static final String BIRTH_DAY = "15";
-    public static final String BIRTH_MONTH = "May";
-    public static final String BIRTH_YEAR = "1999";
-
-    public static final String COMPANY = "Testiranje softvera";
+    public static final String EMAIL = USERNAME + "@example.com";
+    public static final String PHONE = "0641234567";
     public static final String ADDRESS1 = "Bulevar Kralja Aleksandra 73";
     public static final String ADDRESS2 = "Sprat 2";
-    public static final String COUNTRY = "United States";
-    public static final String STATE = "California";
-    public static final String CITY = "Los Angeles";
-    public static final String ZIPCODE = "90001";
-    public static final String MOBILE = "0641234567";
+    public static final String CITY = "Beograd";
+    public static final String STATE = "Srbija";
+    public static final String ZIP = "11000";
+    public static final String COUNTRY = "Serbia";
+
+    public static final String LANGUAGE = "english";
+    public static final String FAVOURITE_CATEGORY = "DOGS";
 
     private TestData() {
     }
