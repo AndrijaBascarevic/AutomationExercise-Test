@@ -1,10 +1,8 @@
-# Automation Exercise - Selenium testovi
+# JPetStore - Selenium testovi
 
 Seminarski rad iz predmeta Testiranje softvera.
 
-Automatsko testiranje web aplikacije online prodavnice **Automation Exercise** (https://automationexercise.com) upotrebom **Selenium WebDriver**-a, **Jave**, **Maven**-a i **TestNG**-a.
-
-> Prvobitno je bio izabran nopCommerce demo, ali on koristi Cloudflare zastitu od botova koja blokira Selenium, pa je projekat prebacen na Automation Exercise.
+Automatsko testiranje web aplikacije online prodavnice **JPetStore** (https://petstore.octoperf.com) - prodavnica kucnih ljubimaca (Fish, Dogs, Cats, Reptiles, Birds) - upotrebom **Selenium WebDriver**-a, **Jave**, **Maven**-a i **TestNG**-a.
 
 ## Tehnologije
 
@@ -29,23 +27,23 @@ src/test/java/
 ## Testovi
 
 Obavezni:
-- [x] Registracija korisnika
-- [x] Prijava korisnika
-- [x] Provera podataka na profilu (Checkout / Delivery Address)
-- [x] Dodavanje 3 proizvoda iz razlicitih kategorija u korpu
-- [x] Provera ukupne cene u korpi
-- [x] Performanse otvaranja 6 stranica (prosek)
-- [x] Podaci o kompaniji u test-report.txt
+- [ ] Registracija korisnika
+- [ ] Prijava korisnika
+- [ ] Provera podataka na profilu (My Account)
+- [ ] Dodavanje 3 artikla iz razlicitih kategorija u korpu
+- [ ] Provera ukupne cene u korpi
+- [ ] Performanse otvaranja 6 stranica (prosek)
+- [ ] Podaci o kompaniji u test-report.txt
 
 Dodatni (`DodatniTestovi`):
-- [x] Negativna prijava (pogresni podaci)
-- [x] Pretraga proizvoda
-- [x] Filtriranje po kategoriji
-- [x] Filtriranje po brendu
-- [x] Detalji proizvoda
-- [x] Promena kolicine proizvoda u korpi
-- [x] Uklanjanje proizvoda iz korpe
-- [x] Contact Us forma
-- [x] Subscription u footer-u
-- [x] Registracija sa vec postojecim emailom
-- [x] Odjava korisnika
+- [ ] Negativna prijava (pogresni podaci)
+- [ ] Pretraga proizvoda
+- [ ] Prikaz svih kategorija
+- [ ] Detalji artikla
+- [ ] Promena kolicine artikla u korpi
+- [ ] Uklanjanje artikla iz korpe
+- [ ] Izmena podataka naloga
+- [ ] Odjava korisnika
+- [ ] Checkout bez prijave
+
+(Kvacice se stavljaju kad testovi prodju u punom pokretanju.)
