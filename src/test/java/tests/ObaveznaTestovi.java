@@ -36,24 +36,24 @@ public class ObaveznaTestovi extends BaseTest {
                     type(By.name("username"), TestData.USERNAME);
                     type(By.name("password"), TestData.PASSWORD);
                     type(By.name("repeatedPassword"), TestData.PASSWORD);
-                    type(By.name("account.firstName"), TestData.FIRST_NAME);
-                    type(By.name("account.lastName"), TestData.LAST_NAME);
-                    type(By.name("account.email"), TestData.EMAIL);
-                    type(By.name("account.phone"), TestData.PHONE);
-                    type(By.name("account.address1"), TestData.ADDRESS1);
-                    type(By.name("account.address2"), TestData.ADDRESS2);
-                    type(By.name("account.city"), TestData.CITY);
-                    type(By.name("account.state"), TestData.STATE);
-                    type(By.name("account.zip"), TestData.ZIP);
-                    type(By.name("account.country"), TestData.COUNTRY);
-                    new Select(driver.findElement(By.name("account.languagePreference")))
+                    type(By.name("firstName"), TestData.FIRST_NAME);
+                    type(By.name("lastName"), TestData.LAST_NAME);
+                    type(By.name("email"), TestData.EMAIL);
+                    type(By.name("phone"), TestData.PHONE);
+                    type(By.name("address1"), TestData.ADDRESS1);
+                    type(By.name("address2"), TestData.ADDRESS2);
+                    type(By.name("city"), TestData.CITY);
+                    type(By.name("state"), TestData.STATE);
+                    type(By.name("zip"), TestData.ZIP);
+                    type(By.name("country"), TestData.COUNTRY);
+                    new Select(driver.findElement(By.name("languagePreference")))
                             .selectByVisibleText(TestData.LANGUAGE);
-                    new Select(driver.findElement(By.name("account.favouriteCategoryId")))
+                    new Select(driver.findElement(By.name("favouriteCategoryId")))
                             .selectByVisibleText(TestData.FAVOURITE_CATEGORY);
                     click(By.name("newAccount"));
 
-                    // uspeh: forma vise nije prikazana i korisnik je na katalogu
-                    wait.until(ExpectedConditions.urlContains("Catalog.action"));
+                    // uspeh: korisnik je vracen na katalog i forma vise nije prikazana
+                    wait.until(ExpectedConditions.urlMatches(".*/catalog/?$"));
                     Assert.assertTrue(driver.findElements(By.name("newAccount")).isEmpty(),
                             "Forma za registraciju je i dalje prikazana (nalog nije sacuvan).");
                     TestExecutor.detail("Kreiran nalog: " + TestData.USERNAME);
@@ -63,17 +63,14 @@ public class ObaveznaTestovi extends BaseTest {
     @Test(priority = 2, dependsOnMethods = "registracijaKorisnika")
     public void prijavaKorisnika() {
         TestExecutor.run("Prijava korisnika",
-                "Odjavljuje se, zatim se prijavljuje sa registrovanim podacima; test prolazi ako se pojavi link Sign Out.",
+                "Prijavljuje se sa registrovanim podacima; test prolazi ako se pojavi link Sign Out.",
                 () -> {
                     signOutIfNeeded();
                     signIn(TestData.USERNAME, TestData.PASSWORD);
 
-                    WebElement signOut = wait.until(ExpectedConditions
-                            .visibilityOfElementLocated(By.cssSelector("a[href*='signoff']")));
+                    WebElement signOut = wait.until(ExpectedConditions.visibilityOfElementLocated(SIGN_OUT_LINK));
                     Assert.assertTrue(signOut.isDisplayed(), "Korisnik nije prijavljen.");
-                    if (!driver.findElements(By.id("WelcomeContent")).isEmpty()) {
-                        TestExecutor.detail("Poruka sajta: " + driver.findElement(By.id("WelcomeContent")).getText());
-                    }
+                    TestExecutor.detail("Prijavljen korisnik: " + TestData.USERNAME);
                 });
     }
 
@@ -82,27 +79,27 @@ public class ObaveznaTestovi extends BaseTest {
         TestExecutor.run("Provera podataka na profilu",
                 "Otvara My Account i poredi sve podatke sa onima unetim pri registraciji.",
                 () -> {
-                    click(By.cssSelector("a[href*='editAccountForm']"));
-                    wait.until(ExpectedConditions.visibilityOfElementLocated(By.name("account.firstName")));
+                    click(MY_ACCOUNT_LINK);
+                    wait.until(ExpectedConditions.visibilityOfElementLocated(By.name("firstName")));
 
                     Assert.assertTrue(driver.findElement(By.tagName("body")).getText().contains(TestData.USERNAME),
                             "User ID na profilu se razlikuje.");
-                    Assert.assertEquals(vrednost("account.firstName"), TestData.FIRST_NAME, "Ime se razlikuje.");
-                    Assert.assertEquals(vrednost("account.lastName"), TestData.LAST_NAME, "Prezime se razlikuje.");
-                    Assert.assertEquals(vrednost("account.email"), TestData.EMAIL, "Email se razlikuje.");
-                    Assert.assertEquals(vrednost("account.phone"), TestData.PHONE, "Telefon se razlikuje.");
-                    Assert.assertEquals(vrednost("account.address1"), TestData.ADDRESS1, "Adresa 1 se razlikuje.");
-                    Assert.assertEquals(vrednost("account.address2"), TestData.ADDRESS2, "Adresa 2 se razlikuje.");
-                    Assert.assertEquals(vrednost("account.city"), TestData.CITY, "Grad se razlikuje.");
-                    Assert.assertEquals(vrednost("account.state"), TestData.STATE, "Drzava/oblast se razlikuje.");
-                    Assert.assertEquals(vrednost("account.zip"), TestData.ZIP, "Postanski broj se razlikuje.");
-                    Assert.assertEquals(vrednost("account.country"), TestData.COUNTRY, "Zemlja se razlikuje.");
+                    Assert.assertEquals(vrednost("firstName"), TestData.FIRST_NAME, "Ime se razlikuje.");
+                    Assert.assertEquals(vrednost("lastName"), TestData.LAST_NAME, "Prezime se razlikuje.");
+                    Assert.assertEquals(vrednost("email"), TestData.EMAIL, "Email se razlikuje.");
+                    Assert.assertEquals(vrednost("phone"), TestData.PHONE, "Telefon se razlikuje.");
+                    Assert.assertEquals(vrednost("address1"), TestData.ADDRESS1, "Adresa 1 se razlikuje.");
+                    Assert.assertEquals(vrednost("address2"), TestData.ADDRESS2, "Adresa 2 se razlikuje.");
+                    Assert.assertEquals(vrednost("city"), TestData.CITY, "Grad se razlikuje.");
+                    Assert.assertEquals(vrednost("state"), TestData.STATE, "Drzava/oblast se razlikuje.");
+                    Assert.assertEquals(vrednost("zip"), TestData.ZIP, "Postanski broj se razlikuje.");
+                    Assert.assertEquals(vrednost("country"), TestData.COUNTRY, "Zemlja se razlikuje.");
                     Assert.assertEquals(
-                            new Select(driver.findElement(By.name("account.languagePreference")))
+                            new Select(driver.findElement(By.name("languagePreference")))
                                     .getFirstSelectedOption().getText(),
                             TestData.LANGUAGE, "Jezik se razlikuje.");
                     Assert.assertEquals(
-                            new Select(driver.findElement(By.name("account.favouriteCategoryId")))
+                            new Select(driver.findElement(By.name("favouriteCategoryId")))
                                     .getFirstSelectedOption().getText(),
                             TestData.FAVOURITE_CATEGORY, "Omiljena kategorija se razlikuje.");
                 });
