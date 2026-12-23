@@ -1,7 +1,9 @@
 package tests;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -16,7 +18,7 @@ import utils.TestLogger;
 
 /**
  * Obavezni testovi (deo 3): performanse otvaranja stranica i prikupljanje
- * podataka o kompaniji (upisuju se u test-report.txt).
+ * podataka o prodavnici/kompaniji (upisuju se u test-report.txt).
  */
 public class SajtTestovi extends BaseTest {
 
@@ -38,11 +40,11 @@ public class SajtTestovi extends BaseTest {
                 () -> {
                     String[][] stranice = {
                             {"/", "Pocetna"},
-                            {"/products", "Proizvodi"},
-                            {"/login", "Signup / Login"},
-                            {"/view_cart", "Korpa"},
-                            {"/contact_us", "Contact Us"},
-                            {"/test_cases", "Test Cases"}
+                            {CATALOG, "Katalog"},
+                            {CATALOG + "?viewCategory=&categoryId=FISH", "Kategorija Fish"},
+                            {CATALOG + "?viewCategory=&categoryId=DOGS", "Kategorija Dogs"},
+                            {CART, "Korpa"},
+                            {SIGN_IN, "Sign In"}
                     };
 
                     long zbir = 0;
@@ -53,7 +55,7 @@ public class SajtTestovi extends BaseTest {
 
                         Assert.assertFalse(driver.getTitle().trim().isEmpty(),
                                 "Stranica " + stranica[0] + " se nije ucitala.");
-                        TestExecutor.detail(String.format("%-16s (%s): %d ms", stranica[1], stranica[0], ms));
+                        TestExecutor.detail(String.format("%-16s: %d ms", stranica[1], ms));
                         zbir += ms;
                     }
 
@@ -67,40 +69,46 @@ public class SajtTestovi extends BaseTest {
     @Test(priority = 2)
     public void podaciOKompaniji() {
         TestExecutor.run("Prikupljanje podataka o kompaniji",
-                "Prikuplja podatke o kompaniji sa pocetne stranice, footer-a i Contact Us stranice i upisuje ih u izvestaj.",
+                "Prikuplja podatke o prodavnici sa pocetne stranice, kataloga i footer-a i upisuje ih u izvestaj.",
                 () -> {
                     open("/");
                     String naslov = driver.getTitle().trim();
-                    String meni = lista(By.cssSelector("ul.navbar-nav li a"));
-                    String kategorije = lista(By.cssSelector(".category-products .panel-title a"));
-                    String brendovi = lista(By.cssSelector(".brands_products li a"));
-                    String slogan = tekst(By.cssSelector("#slider-carousel .item.active p"));
-                    String footer = tekst(By.cssSelector("footer .footer-bottom"));
-                    String pretplata = tekst(By.cssSelector("footer .single-widget h2"));
+                    String pocetna = tekst(By.id("Content"));
 
-                    open("/products");
-                    int brojProizvoda = driver.findElements(By.cssSelector(".features_items .product-image-wrapper")).size();
-
-                    open("/contact_us");
-                    String kontaktNaslov = tekst(By.cssSelector(".contact-form h2"));
-                    String emailovi = emailAdrese(driver.getPageSource());
+                    open(CATALOG);
+                    String meni = lista(By.cssSelector("#MenuContent a"));
+                    String banner = tekst(By.id("Banner"));
+                    String footer = tekst(By.id("Footer"));
+                    String poweredBy = atribut(By.cssSelector("#PoweredBy a"), "href");
+                    List<String> kategorije = idKategorija();
 
                     TestExecutor.detail("PODACI O KOMPANIJI");
-                    TestExecutor.detail("Naziv sajta (title)   : " + naslov);
-                    TestExecutor.detail("Slogan                : " + slogan);
-                    TestExecutor.detail("Web adresa            : " + BASE_URL);
-                    TestExecutor.detail("Meni                  : " + meni);
-                    TestExecutor.detail("Kategorije            : " + kategorije);
-                    TestExecutor.detail("Brendovi              : " + brendovi);
-                    TestExecutor.detail("Broj proizvoda        : " + brojProizvoda);
-                    TestExecutor.detail("Kontakt stranica      : " + kontaktNaslov);
-                    TestExecutor.detail("Kontakt email adrese  : " + emailovi);
-                    TestExecutor.detail("Footer                : " + footer);
-                    TestExecutor.detail("Footer (pretplata)    : " + pretplata);
+                    TestExecutor.detail("Naziv aplikacije (title): " + naslov);
+                    TestExecutor.detail("Web adresa             : " + BASE_URL);
+                    TestExecutor.detail("Pocetna stranica       : " + pocetna);
+                    TestExecutor.detail("Meni                   : " + meni);
+                    TestExecutor.detail("Baner                  : " + banner);
+                    TestExecutor.detail("Footer                 : " + footer);
+                    TestExecutor.detail("Powered by (link)      : " + poweredBy);
+                    TestExecutor.detail("Kategorije             : " + (kategorije.isEmpty() ? NEMA : String.join(", ", kategorije)));
 
-                    Assert.assertFalse(naslov.isEmpty(), "Naziv sajta nije pronadjen.");
-                    Assert.assertNotEquals(meni, NEMA, "Meni sajta nije pronadjen.");
-                    Assert.assertNotEquals(footer, NEMA, "Footer nije pronadjen.");
+                    int ukupnoProizvoda = 0;
+                    for (String kategorija : kategorije) {
+                        open(CATALOG + "?viewCategory=&categoryId=" + kategorija);
+                        List<String> proizvodi = new ArrayList<>();
+                        for (WebElement red : driver.findElements(
+                                By.xpath("//div[@id='Catalog']//tr[.//a[contains(@href,'viewProduct')]]"))) {
+                            proizvodi.add(red.getText().trim().replaceAll("\\s+", " "));
+                        }
+                        ukupnoProizvoda += proizvodi.size();
+                        TestExecutor.detail("  " + kategorija + " (" + proizvodi.size() + " proizvoda): "
+                                + String.join("; ", proizvodi));
+                    }
+                    TestExecutor.detail("Ukupan broj proizvoda  : " + ukupnoProizvoda);
+
+                    Assert.assertFalse(naslov.isEmpty(), "Naziv aplikacije nije pronadjen.");
+                    Assert.assertFalse(kategorije.isEmpty(), "Kategorije nisu pronadjene.");
+                    Assert.assertTrue(ukupnoProizvoda > 0, "Nije pronadjen nijedan proizvod.");
                 });
     }
 
@@ -117,6 +125,15 @@ public class SajtTestovi extends BaseTest {
         return t.isEmpty() ? NEMA : t;
     }
 
+    private String atribut(By locator, String atribut) {
+        List<WebElement> elementi = driver.findElements(locator);
+        if (elementi.isEmpty()) {
+            return NEMA;
+        }
+        String v = elementi.get(0).getAttribute(atribut);
+        return v == null || v.isEmpty() ? NEMA : v;
+    }
+
     private String lista(By locator) {
         List<String> stavke = new ArrayList<>();
         for (WebElement el : driver.findElements(locator)) {
@@ -128,14 +145,16 @@ public class SajtTestovi extends BaseTest {
         return stavke.isEmpty() ? NEMA : String.join(", ", stavke);
     }
 
-    private String emailAdrese(String html) {
-        Matcher m = Pattern.compile("[A-Za-z0-9._%+-]+@automationexercise\\.com").matcher(html);
-        List<String> pronadjeno = new ArrayList<>();
-        while (m.find()) {
-            if (!pronadjeno.contains(m.group())) {
-                pronadjeno.add(m.group());
+    /** ID-jevi kategorija procitani iz linkova (categoryId=FISH ...). */
+    private List<String> idKategorija() {
+        Set<String> ids = new LinkedHashSet<>();
+        Pattern p = Pattern.compile("categoryId=([A-Za-z]+)");
+        for (WebElement link : driver.findElements(By.cssSelector("a[href*='viewCategory']"))) {
+            Matcher m = p.matcher(link.getAttribute("href"));
+            if (m.find()) {
+                ids.add(m.group(1).toUpperCase());
             }
         }
-        return pronadjeno.isEmpty() ? NEMA : String.join(", ", pronadjeno);
+        return new ArrayList<>(ids);
     }
 }
