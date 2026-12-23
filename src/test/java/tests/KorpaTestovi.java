@@ -1,5 +1,6 @@
 package tests;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,62 +16,39 @@ import utils.TestLogger;
 
 /**
  * Obavezni testovi (deo 2): dodavanje 3 proizvoda iz razlicitih kategorija u korpu
- * i provera ukupne cene. Korpa gosta radi bez prijave.
+ * i provera ukupne cene. Korpa u JPetStore-u radi i bez prijave.
  */
 public class KorpaTestovi extends BaseTest {
 
-    /** Prva podkategorija iz svake glavne kategorije: Women > Dress, Men > Tshirts, Kids > Dress. */
-    private static final String[][] KATEGORIJE = {
-            {"/category_products/1", "Women > Dress"},
-            {"/category_products/3", "Men > Tshirts"},
-            {"/category_products/4", "Kids > Dress"}
-    };
+    private static final String[] KATEGORIJE = {"FISH", "DOGS", "CATS"};
 
-    private final List<String> imena = new ArrayList<>();
-    private final List<Integer> cene = new ArrayList<>();
+    private final List<Artikal> dodati = new ArrayList<>();
 
     @BeforeClass
     public void startReport() {
         TestLogger.section("TESTOVI KORPE");
     }
 
-    /** "Rs. 1500" -> 1500 */
-    private static int cena(String tekst) {
-        return Integer.parseInt(tekst.replaceAll("[^0-9]", ""));
-    }
-
-    /** Otvara kategoriju, pamti ime i cenu prvog proizvoda i dodaje ga u korpu. */
-    private void dodajPrviIzKategorije(String putanja) {
-        open(putanja);
-        WebElement info = wait.until(ExpectedConditions
-                .presenceOfElementLocated(By.cssSelector(".features_items .productinfo")));
-        imena.add(info.findElement(By.tagName("p")).getText().trim());
-        cene.add(cena(info.findElement(By.tagName("h2")).getText()));
-        jsClick(info.findElement(By.cssSelector("a.add-to-cart")));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("cartModal")));
-        jsClick(By.cssSelector("#cartModal button.close-modal"));
-    }
-
     @Test(priority = 1)
     public void dodavanjeProizvodaUKorpu() {
         TestExecutor.run("Dodavanje 3 proizvoda u korpu",
-                "Dodaje po jedan proizvod iz kategorija Women, Men i Kids i proverava da su sva 3 u korpi.",
+                "Dodaje po jedan artikal iz kategorija Fish, Dogs i Cats i proverava da su sva 3 u korpi.",
                 () -> {
-                    clearCart();
-                    imena.clear();
-                    cene.clear();
-                    for (String[] kategorija : KATEGORIJE) {
-                        dodajPrviIzKategorije(kategorija[0]);
+                    ocistiKorpu();
+                    dodati.clear();
+                    for (String kategorija : KATEGORIJE) {
+                        Artikal a = dodajPrviArtikalIzKategorije(kategorija);
+                        dodati.add(a);
+                        TestExecutor.detail(kategorija + ": artikal " + a.id + ", cena $" + a.cena);
                     }
 
-                    open("/view_cart");
-                    wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("tr[id^='product-']")));
-                    List<WebElement> redovi = driver.findElements(By.cssSelector("tr[id^='product-']"));
-                    Assert.assertEquals(redovi.size(), 3, "Broj proizvoda u korpi nije 3.");
+                    open(CART);
+                    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("Cart")));
+                    Assert.assertEquals(redoviKorpe().size(), 3, "Broj artikala u korpi nije 3.");
 
-                    String korpa = driver.findElement(By.id("cart_info_table")).getText();
-                    for (String ime : imena) {
-                        Assert.assertTrue(korpa.contains(ime), "Proizvod '" + ime + "' nije u korpi.");
+                    String korpa = driver.findElement(By.id("Cart")).getText();
+                    for (Artikal a : dodati) {
+                        Assert.assertTrue(korpa.contains(a.id), "Artikal " + a.id + " nije u korpi.");
                     }
                 });
     }
@@ -78,29 +56,32 @@ public class KorpaTestovi extends BaseTest {
     @Test(priority = 2, dependsOnMethods = "dodavanjeProizvodaUKorpu")
     public void ukupnaCenaUKorpi() {
         TestExecutor.run("Provera ukupne cene u korpi",
-                "Proverava da je cena x kolicina = ukupno za svaku stavku i da je zbir jednak zbiru cena dodatih proizvoda.",
+                "Proverava da je cena x kolicina = ukupno za svaki artikal i da je Sub Total jednak zbiru cena dodatih artikala.",
                 () -> {
-                    open("/view_cart");
-                    wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("tr[id^='product-']")));
-                    List<WebElement> redovi = driver.findElements(By.cssSelector("tr[id^='product-']"));
+                    open(CART);
+                    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("Cart")));
 
-                    int zbirUKorpi = 0;
-                    for (WebElement red : redovi) {
-                        int cenaStavke = cena(red.findElement(By.cssSelector("td.cart_price p")).getText());
+                    BigDecimal zbirStavki = BigDecimal.ZERO.setScale(2);
+                    for (WebElement red : redoviKorpe()) {
+                        List<BigDecimal> iznosi = sviIznosi(red.getText());
+                        BigDecimal cenaStavke = iznosi.get(0);
+                        BigDecimal ukupnoStavke = iznosi.get(1);
                         int kolicina = Integer.parseInt(
-                                red.findElement(By.cssSelector("td.cart_quantity button")).getText().trim());
-                        int ukupnoStavke = cena(red.findElement(By.cssSelector("p.cart_total_price")).getText());
-                        Assert.assertEquals(ukupnoStavke, cenaStavke * kolicina,
+                                red.findElement(By.cssSelector("input[type='text']")).getAttribute("value").trim());
+                        Assert.assertEquals(ukupnoStavke, cenaStavke.multiply(new BigDecimal(kolicina)).setScale(2),
                                 "Ukupna cena stavke nije cena x kolicina.");
-                        zbirUKorpi += ukupnoStavke;
+                        zbirStavki = zbirStavki.add(ukupnoStavke);
                     }
 
-                    int ocekivano = 0;
-                    for (int c : cene) {
-                        ocekivano += c;
+                    BigDecimal ocekivano = BigDecimal.ZERO.setScale(2);
+                    for (Artikal a : dodati) {
+                        ocekivano = ocekivano.add(a.cena);
                     }
-                    Assert.assertEquals(zbirUKorpi, ocekivano,
-                            "Zbir u korpi (" + zbirUKorpi + ") se razlikuje od ocekivanog (" + ocekivano + ").");
+                    BigDecimal subTotal = subTotal();
+                    TestExecutor.detail("Zbir stavki: $" + zbirStavki + ", Sub Total: $" + subTotal
+                            + ", ocekivano: $" + ocekivano);
+                    Assert.assertEquals(zbirStavki, ocekivano, "Zbir stavki se razlikuje od zbira dodatih cena.");
+                    Assert.assertEquals(subTotal, ocekivano, "Sub Total u korpi se razlikuje od ocekivanog.");
                 });
     }
 }
