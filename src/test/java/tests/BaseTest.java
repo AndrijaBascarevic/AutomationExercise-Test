@@ -1,11 +1,13 @@
 package tests;
 
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -19,16 +21,34 @@ import org.testng.annotations.BeforeClass;
  * Osnovna klasa za sve testove: podize i gasi Chrome i sadrzi pomocne metode.
  * Selenium Manager (ugradjen u Selenium 4.6+) sam skida odgovarajuci chromedriver.
  *
- * Testirana aplikacija: Automation Exercise (https://automationexercise.com).
- * Sajt prikazuje reklame i consent prozor koji prekrivaju elemente, pa se klikovi
- * rade preko JavaScript-a, a reklame se uklanjaju iz stranice.
+ * Testirana aplikacija: JPetStore (https://petstore.octoperf.com) - online prodavnica
+ * kucnih ljubimaca (kategorije Fish, Dogs, Reptiles, Cats, Birds).
  */
 public abstract class BaseTest {
 
-    protected static final String BASE_URL = "https://automationexercise.com";
+    protected static final String BASE_URL = "https://petstore.octoperf.com";
+
+    protected static final String CATALOG = "/actions/Catalog.action";
+    protected static final String CART = "/actions/Cart.action?viewCart=";
+    protected static final String SIGN_IN = "/actions/Account.action?signonForm=";
+    protected static final String REGISTER = "/actions/Account.action?newAccountForm=";
+    protected static final String MY_ACCOUNT = "/actions/Account.action?editAccountForm=";
+
+    private static final Pattern NOVAC = Pattern.compile("\\$([0-9,]+\\.[0-9]{2})");
 
     protected WebDriver driver;
     protected WebDriverWait wait;
+
+    /** Artikal dodat u korpu: ID artikla (npr. EST-1) i njegova cena. */
+    protected static class Artikal {
+        public final String id;
+        public final BigDecimal cena;
+
+        public Artikal(String id, BigDecimal cena) {
+            this.id = id;
+            this.cena = cena;
+        }
+    }
 
     @BeforeClass
     public void setUp() {
@@ -36,9 +56,6 @@ public abstract class BaseTest {
         options.addArguments("--start-maximized");
         options.addArguments("--remote-allow-origins=*");
         options.addArguments("--disable-notifications");
-        options.addArguments("--disable-popup-blocking");
-        // ne ceka da se ucitaju sve reklame i skripte trece strane
-        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         driver = new ChromeDriver(options);
         driver.manage().timeouts().pageLoadTimeout(Duration.ofSeconds(60));
         wait = new WebDriverWait(driver, Duration.ofSeconds(15));
@@ -52,42 +69,15 @@ public abstract class BaseTest {
     }
 
     // ------------------------------------------------------------------
-    // Pomocne metode
+    // Opste pomocne metode
     // ------------------------------------------------------------------
 
-    /** Otvara stranicu (npr. "/login") i uklanja reklame. */
     protected void open(String path) {
         driver.get(BASE_URL + path);
-        dismissOverlays();
     }
 
-    /** Prihvata consent prozor i uklanja reklame koje prekrivaju stranicu. */
-    protected void dismissOverlays() {
-        try {
-            List<WebElement> consent = driver.findElements(By.cssSelector("button.fc-cta-consent"));
-            if (!consent.isEmpty()) {
-                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", consent.get(0));
-            }
-            ((JavascriptExecutor) driver).executeScript(
-                    "document.querySelectorAll('.fc-consent-root, .fc-dialog-overlay, ins.adsbygoogle, "
-                            + "iframe[id^=\"aswift\"], iframe[id^=\"google_ads\"], #ad_position_box, "
-                            + "#dismiss-button').forEach(function(e){e.remove();});"
-                            + "document.body.style.overflow='auto';");
-        } catch (Exception ignored) {
-            // reklame nisu kriticne za test
-        }
-    }
-
-    /** Klik preko JavaScript-a (ne smetaju reklame i prekrivanja). */
-    protected void jsClick(WebElement element) {
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-        js.executeScript("arguments[0].scrollIntoView({block:'center'});", element);
-        js.executeScript("arguments[0].click();", element);
-    }
-
-    protected void jsClick(By locator) {
-        dismissOverlays();
-        jsClick(wait.until(ExpectedConditions.presenceOfElementLocated(locator)));
+    protected void click(By locator) {
+        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
     }
 
     /** Brise polje i upisuje tekst. */
@@ -97,33 +87,99 @@ public abstract class BaseTest {
         el.sendKeys(text);
     }
 
-    /** Odjavljuje korisnika ako je prijavljen. */
-    protected void logoutIfLoggedIn() {
-        if (!driver.findElements(By.cssSelector("a[href='/logout']")).isEmpty()) {
-            jsClick(By.cssSelector("a[href='/logout']"));
-            wait.until(ExpectedConditions.urlContains("/login"));
+    protected boolean isLoggedIn() {
+        return !driver.findElements(By.cssSelector("a[href*='signoff']")).isEmpty();
+    }
+
+    protected void signIn(String username, String password) {
+        open(SIGN_IN);
+        type(By.name("username"), username);
+        type(By.name("password"), password);
+        click(By.name("signon"));
+    }
+
+    protected void signOutIfNeeded() {
+        open(CATALOG);
+        if (isLoggedIn()) {
+            click(By.cssSelector("a[href*='signoff']"));
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a[href*='signonForm']")));
         }
     }
 
-    /** Dodaje proizvod (po ID-u) u korpu sa stranice /products i zatvara prozor "Added". */
-    protected void addProductToCart(int productId) {
-        open("/products");
-        jsClick(By.cssSelector("a.add-to-cart[data-product-id='" + productId + "']"));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("cartModal")));
-        jsClick(By.cssSelector("#cartModal button.close-modal"));
+    // ------------------------------------------------------------------
+    // Novac
+    // ------------------------------------------------------------------
+
+    /** "$16.50" -> 16.50 */
+    protected static BigDecimal novac(String tekst) {
+        List<BigDecimal> iznosi = sviIznosi(tekst);
+        if (iznosi.isEmpty()) {
+            throw new IllegalArgumentException("Nema iznosa u tekstu: " + tekst);
+        }
+        return iznosi.get(0);
     }
 
-    /** Prazni korpu (korpa prijavljenog korisnika se cuva izmedju poseta). */
-    protected void clearCart() {
-        open("/view_cart");
+    /** Svi iznosi ($xx.xx) iz teksta, redom. */
+    protected static List<BigDecimal> sviIznosi(String tekst) {
+        List<BigDecimal> iznosi = new ArrayList<>();
+        Matcher m = NOVAC.matcher(tekst);
+        while (m.find()) {
+            iznosi.add(new BigDecimal(m.group(1).replace(",", "")).setScale(2));
+        }
+        return iznosi;
+    }
+
+    // ------------------------------------------------------------------
+    // Katalog i korpa
+    // ------------------------------------------------------------------
+
+    /**
+     * Otvara kategoriju (FISH, DOGS, CATS, REPTILES, BIRDS), ulazi u prvi proizvod,
+     * dodaje njegov prvi artikal u korpu i vraca ID i cenu tog artikla.
+     */
+    protected Artikal dodajPrviArtikalIzKategorije(String kategorija) {
+        open(CATALOG + "?viewCategory=&categoryId=" + kategorija);
+        WebElement proizvod = wait.until(ExpectedConditions
+                .presenceOfElementLocated(By.cssSelector("#Catalog a[href*='viewProduct']")));
+        driver.get(proizvod.getAttribute("href"));
+
+        WebElement dodaj = wait.until(ExpectedConditions
+                .presenceOfElementLocated(By.cssSelector("#Catalog a[href*='addItemToCart']")));
+        Matcher m = Pattern.compile("workingItemId=([^&]+)").matcher(dodaj.getAttribute("href"));
+        if (!m.find()) {
+            throw new IllegalStateException("Ne mogu da procitam ID artikla iz linka.");
+        }
+        String id = m.group(1);
+        BigDecimal cena = novac(dodaj.findElement(By.xpath("./ancestor::tr")).getText());
+
+        dodaj.click();
+        wait.until(ExpectedConditions.urlContains("Cart.action"));
+        return new Artikal(id, cena);
+    }
+
+    /** Redovi korpe (redovi tabele koji imaju polje za kolicinu). */
+    protected List<WebElement> redoviKorpe() {
+        return driver.findElements(By.xpath("//div[@id='Cart']//tr[.//input[@type='text']]"));
+    }
+
+    /** Sub Total iz korpe. */
+    protected BigDecimal subTotal() {
+        WebElement el = wait.until(ExpectedConditions
+                .presenceOfElementLocated(By.xpath("//td[contains(.,'Sub Total')]")));
+        return novac(el.getText());
+    }
+
+    /** Prazni korpu. */
+    protected void ocistiKorpu() {
+        open(CART);
         while (true) {
-            List<WebElement> deleteLinks = driver.findElements(By.cssSelector("a.cart_quantity_delete"));
-            if (deleteLinks.isEmpty()) {
+            List<WebElement> ukloni = driver.findElements(By.cssSelector("a[href*='removeItemFromCart']"));
+            if (ukloni.isEmpty()) {
                 break;
             }
-            WebElement first = deleteLinks.get(0);
-            jsClick(first);
-            wait.until(ExpectedConditions.stalenessOf(first));
+            WebElement prvi = ukloni.get(0);
+            prvi.click();
+            wait.until(ExpectedConditions.stalenessOf(prvi));
         }
     }
 }
