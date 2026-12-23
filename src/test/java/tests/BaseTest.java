@@ -28,11 +28,16 @@ public abstract class BaseTest {
 
     protected static final String BASE_URL = "https://petstore.octoperf.com";
 
-    protected static final String CATALOG = "/actions/Catalog.action";
-    protected static final String CART = "/actions/Cart.action?viewCart=";
-    protected static final String SIGN_IN = "/actions/Account.action?signonForm=";
-    protected static final String REGISTER = "/actions/Account.action?newAccountForm=";
-    protected static final String MY_ACCOUNT = "/actions/Account.action?editAccountForm=";
+    protected static final String CATALOG = "/catalog";
+    protected static final String CART = "/cart";
+    protected static final String SIGN_IN = "/account";
+    protected static final String REGISTER = "/account/new";
+
+    protected static final By SIGN_IN_LINK = By.xpath("//a[normalize-space()='Sign In']");
+    protected static final By SIGN_OUT_LINK =
+            By.xpath("//a[contains(translate(.,'SIGNOUT','signout'),'sign out')]");
+    protected static final By MY_ACCOUNT_LINK =
+            By.xpath("//a[contains(translate(.,'MYACOUNT','myacount'),'my account')]");
 
     private static final Pattern NOVAC = Pattern.compile("\\$([0-9,]+\\.[0-9]{2})");
 
@@ -76,11 +81,15 @@ public abstract class BaseTest {
         driver.get(BASE_URL + path);
     }
 
+    protected static String kategorijaUrl(String kategorija) {
+        return CATALOG + "/viewCategory?categoryId=" + kategorija;
+    }
+
     protected void click(By locator) {
         wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
     }
 
-    /** Brise polje i upisuje tekst. */
+    /** Brise polje i upisuje tekst (forma za prijavu ima unapred popunjene vrednosti). */
     protected void type(By locator, String text) {
         WebElement el = wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
         el.clear();
@@ -88,7 +97,7 @@ public abstract class BaseTest {
     }
 
     protected boolean isLoggedIn() {
-        return !driver.findElements(By.cssSelector("a[href*='signoff']")).isEmpty();
+        return !driver.findElements(SIGN_OUT_LINK).isEmpty();
     }
 
     protected void signIn(String username, String password) {
@@ -101,8 +110,8 @@ public abstract class BaseTest {
     protected void signOutIfNeeded() {
         open(CATALOG);
         if (isLoggedIn()) {
-            click(By.cssSelector("a[href*='signoff']"));
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("a[href*='signonForm']")));
+            click(SIGN_OUT_LINK);
+            wait.until(ExpectedConditions.presenceOfElementLocated(SIGN_IN_LINK));
         }
     }
 
@@ -138,13 +147,13 @@ public abstract class BaseTest {
      * dodaje njegov prvi artikal u korpu i vraca ID i cenu tog artikla.
      */
     protected Artikal dodajPrviArtikalIzKategorije(String kategorija) {
-        open(CATALOG + "?viewCategory=&categoryId=" + kategorija);
+        open(kategorijaUrl(kategorija));
         WebElement proizvod = wait.until(ExpectedConditions
                 .presenceOfElementLocated(By.cssSelector("#Catalog a[href*='viewProduct']")));
         driver.get(proizvod.getAttribute("href"));
 
         WebElement dodaj = wait.until(ExpectedConditions
-                .presenceOfElementLocated(By.cssSelector("#Catalog a[href*='addItemToCart']")));
+                .presenceOfElementLocated(By.cssSelector("#Catalog a[href*='addItem']")));
         Matcher m = Pattern.compile("workingItemId=([^&]+)").matcher(dodaj.getAttribute("href"));
         if (!m.find()) {
             throw new IllegalStateException("Ne mogu da procitam ID artikla iz linka.");
@@ -153,7 +162,7 @@ public abstract class BaseTest {
         BigDecimal cena = novac(dodaj.findElement(By.xpath("./ancestor::tr")).getText());
 
         dodaj.click();
-        wait.until(ExpectedConditions.urlContains("Cart.action"));
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("Cart")));
         return new Artikal(id, cena);
     }
 
@@ -173,7 +182,7 @@ public abstract class BaseTest {
     protected void ocistiKorpu() {
         open(CART);
         while (true) {
-            List<WebElement> ukloni = driver.findElements(By.cssSelector("a[href*='removeItemFromCart']"));
+            List<WebElement> ukloni = driver.findElements(By.cssSelector("a[href*='removeItem']"));
             if (ukloni.isEmpty()) {
                 break;
             }
