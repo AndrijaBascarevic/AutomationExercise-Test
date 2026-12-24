@@ -29,6 +29,12 @@ public class KorpaTestovi extends BaseTest {
         TestLogger.section("TESTOVI KORPE");
     }
 
+    /** Proverava tacan ID artikla u korpi (EST-1 se ne sme poklopiti sa EST-14). */
+    private boolean uKorpi(String idArtikla) {
+        return !driver.findElements(
+                By.xpath("//div[@id='Cart']//td/a[normalize-space()='" + idArtikla + "']")).isEmpty();
+    }
+
     @Test(priority = 1)
     public void dodavanjeProizvodaUKorpu() {
         TestExecutor.run("Dodavanje 3 proizvoda u korpu",
@@ -46,9 +52,8 @@ public class KorpaTestovi extends BaseTest {
                     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("Cart")));
                     Assert.assertEquals(redoviKorpe().size(), 3, "Broj artikala u korpi nije 3.");
 
-                    String korpa = driver.findElement(By.id("Cart")).getText();
                     for (Artikal a : dodati) {
-                        Assert.assertTrue(korpa.contains(a.id), "Artikal " + a.id + " nije u korpi.");
+                        Assert.assertTrue(uKorpi(a.id), "Artikal " + a.id + " nije u korpi.");
                     }
                 });
     }
