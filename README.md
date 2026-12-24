@@ -24,26 +24,28 @@ src/test/java/
 3. Desni klik na `testng.xml` -> Run (pokrece sve testove) ili pokrenuti pojedinacnu klasu.
 4. Izvestaj se upisuje u `test-report.txt` u korenu projekta.
 
+Napomena: testovi "Izmena podataka naloga" i "Odjava korisnika" koriste nalog napravljen u `ObaveznaTestovi`, pa se pokrecu preko `testng.xml`.
+
 ## Testovi
 
 Obavezni:
-- [ ] Registracija korisnika
-- [ ] Prijava korisnika
-- [ ] Provera podataka na profilu (My Account)
-- [ ] Dodavanje 3 artikla iz razlicitih kategorija u korpu
-- [ ] Provera ukupne cene u korpi
-- [ ] Performanse otvaranja 6 stranica (prosek)
-- [ ] Podaci o kompaniji u test-report.txt
+- [x] Registracija korisnika
+- [x] Prijava korisnika
+- [x] Provera podataka na profilu (My Account)
+- [x] Dodavanje 3 artikla iz razlicitih kategorija u korpu
+- [x] Provera ukupne cene u korpi
+- [x] Performanse otvaranja 6 stranica (prosek)
+- [x] Podaci o kompaniji u test-report.txt
 
 Dodatni (`DodatniTestovi`):
-- [ ] Negativna prijava (pogresni podaci)
-- [ ] Pretraga proizvoda
-- [ ] Prikaz svih kategorija
-- [ ] Detalji artikla
-- [ ] Promena kolicine artikla u korpi
-- [ ] Uklanjanje artikla iz korpe
-- [ ] Izmena podataka naloga
-- [ ] Odjava korisnika
-- [ ] Checkout bez prijave
+- [x] Negativna prijava (pogresni podaci)
+- [x] Pretraga proizvoda
+- [x] Prikaz svih kategorija
+- [x] Detalji artikla
+- [x] Promena kolicine artikla u korpi
+- [x] Uklanjanje artikla iz korpe
+- [x] Izmena podataka naloga
+- [x] Odjava korisnika
+- [x] Checkout bez prijave
 
-(Kvacice se stavljaju kad testovi prodju u punom pokretanju.)
+Ukupno 16 testova, svi prolaze.
