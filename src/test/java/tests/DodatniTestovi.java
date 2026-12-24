@@ -31,6 +31,12 @@ public class DodatniTestovi extends BaseTest {
         TestLogger.section("DODATNI TESTOVI");
     }
 
+    /** Proverava tacan ID artikla u korpi (EST-1 se ne sme poklopiti sa EST-11). */
+    private boolean uKorpi(String idArtikla) {
+        return !driver.findElements(
+                By.xpath("//div[@id='Cart']//td/a[normalize-space()='" + idArtikla + "']")).isEmpty();
+    }
+
     @Test(priority = 1)
     public void negativnaPrijava() {
         TestExecutor.run("Negativna prijava (pogresni podaci)",
@@ -142,15 +148,17 @@ public class DodatniTestovi extends BaseTest {
                     Artikal drugi = dodajPrviArtikalIzKategorije("REPTILES");
                     open(CART);
                     Assert.assertEquals(redoviKorpe().size(), 2, "U korpi nisu 2 artikla.");
+                    Assert.assertTrue(uKorpi(prvi.id) && uKorpi(drugi.id), "Oba artikla moraju biti u korpi.");
 
+                    // href zavrsava tacnim ID-jem (EST-1 ne sme da pogodi EST-11)
                     WebElement ukloniPrvi = driver.findElement(By.cssSelector(
-                            "a[href*='removeItem'][href*='workingItemId=" + prvi.id + "']"));
+                            "a[href*='removeItem'][href$='workingItemId=" + prvi.id + "']"));
                     ukloniPrvi.click();
                     wait.until(ExpectedConditions.stalenessOf(ukloniPrvi));
 
                     Assert.assertEquals(redoviKorpe().size(), 1, "Posle uklanjanja nije ostao tacno 1 artikal.");
-                    Assert.assertFalse(driver.findElement(By.id("Cart")).getText().contains(prvi.id),
-                            "Uklonjeni artikal je i dalje u korpi.");
+                    Assert.assertFalse(uKorpi(prvi.id), "Uklonjeni artikal je i dalje u korpi.");
+                    Assert.assertTrue(uKorpi(drugi.id), "Preostali artikal nije u korpi.");
                     Assert.assertEquals(subTotal(), drugi.cena, "Sub Total nije jednak ceni preostalog artikla.");
 
                     WebElement ukloniDrugi = driver.findElement(By.cssSelector("a[href*='removeItem']"));
