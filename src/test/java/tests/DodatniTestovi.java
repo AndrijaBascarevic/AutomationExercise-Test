@@ -40,12 +40,13 @@ public class DodatniTestovi extends BaseTest {
     @Test(priority = 1)
     public void negativnaPrijava() {
         TestExecutor.run("Negativna prijava (pogresni podaci)",
-                "Pokusava prijavu sa nepostojecim korisnikom i pogresnom lozinkom; prolazi ako korisnik nije prijavljen i ostaje na stranici za prijavu.",
+                "Pokusava prijavu sa nepostojecim korisnikom i pogresnom lozinkom; prolazi ako se prikaze poruka o gresci, korisnik nije prijavljen i ostaje na stranici za prijavu.",
                 () -> {
                     signIn("nepostojeci" + System.currentTimeMillis(), "pogresnaLozinka1");
-                    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("signon")));
-                    String telo = driver.findElement(By.id("Content")).getText().replaceAll("\\s*\\R\\s*", " | ");
-                    TestExecutor.detail("Odgovor sajta: " + telo);
+                    // cekamo samu poruku o gresci (a ne samo formu, koja postoji i pre odgovora sajta)
+                    WebElement poruka = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                            By.xpath("//*[contains(text(),'Invalid username or password')]")));
+                    TestExecutor.detail("Poruka sajta: " + poruka.getText().trim());
                     Assert.assertFalse(isLoggedIn(), "Korisnik je prijavljen sa pogresnim podacima.");
                     Assert.assertFalse(driver.findElements(By.name("signon")).isEmpty(),
                             "Forma za prijavu nije prikazana nakon neuspesne prijave.");
